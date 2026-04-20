@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>实时打卡码 - 美国时间</title>
+  
+  <!-- 微信分享优化 -->
+  <meta property="og:title" content="实时打卡码 - 美国东部时间">
+  <meta property="og:description" content="扫码记录当前美国东部时间，每分钟自动更新">
+  <meta property="og:type" content="website">
+  
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --accent: #00e5ff;
+      --accent2: #ff4081;
+      --text: #e0e0f0;
+      --muted: #555577;
+      --glow: rgba(0, 229, 255, 0.15);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 16px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 28px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 0 60px var(--glow);
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .header {
+      text-align: center;
+    }
+
+    .badge {
+      font-size: 9px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.8;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 1px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .timezone-tag {
+      font-size: 9px;
+      color: var(--accent2);
+      background: rgba(255,64,129,0.1);
+      padding: 3px 10px;
+      border-radius: 10px;
+      letter-spacing: 1px;
+    }
+
+    .clock-wrap {
+      text-align: center;
+    }
+
+    .clock {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(28px, 8vw, 42px);
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px rgba(0,229,255,0.5);
+    }
+
+    .date {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .weekday {
+      font-size: 10px;
+      color: var(--accent2);
+      letter-spacing: 2px;
+      margin-top: 2px;
+    }
+
+    .qr-wrap {
+      position: relative;
+      padding: 10px;
+      background: #fff;
+      border-radius: 10px;
+    }
+
+    #qrcode {
+      display: block;
+      width: 180px;
+      height: 180px;
+    }
+
+    .scan-hint {
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scan-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .info-bar {
+      width: 100%;
+      background: rgba(0,229,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+
+    .ts-label {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .ts-value {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      color: var(--accent);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .update-info {
+      text-align: center;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .countdown {
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .footer-note {
+      font-size: 8px;
+      color: #334155;
+      text-align: center;
+      margin-top: 8px;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="badge">US TIME CHECK-IN</div>
+    <h1>实时打卡码</h1>
+    <span class="timezone-tag">🇺🇸 America/New_York (ET)</span>
+  </div>
+
+  <div class="clock-wrap">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date">----/--/--</div>
+    <div class="weekday" id="weekday">---</div>
+  </div>
+
+  <div class="qr-wrap">
+    <img id="qrcode" width="180" height="180" alt="QR Code">
+  </div>
+
+  <div class="scan-hint">
+    <span class="scan-dot"></span>
+    <span>扫码记录美国东部时间</span>
+  </div>
+
+  <div class="info-bar">
+    <div class="ts-label">Unix Timestamp</div>
+    <div class="ts-value" id="unix-ts">—</div>
+  </div>
+
+  <div class="update-info">
+    <div id="counter">每分钟更新</div>
+    <div class="countdown">下次更新: <span id="countdown">60</span>秒</div>
+  </div>
+  
+  <div class="footer-note">长按二维码可保存 · 扫码即可打卡</div>
+</div>
+
+<script>
+// 使用 QR Server API 生成二维码（国内访问稳定）
+function generateQRCode(text) {
+  const size = 180;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}&ecc=M`;
+}
+
+const WEEKS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKS_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+// 获取美国东部时间
+function getUSTime() {
+  const now = new Date();
+  const usFormatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+  
+  const parts = usFormatter.formatToParts(now);
+  const timeObj = {};
+  parts.forEach(p => { timeObj[p.type] = p.value; });
+  
+  // 计算美国时间的星期几
+  const usDate = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  
+  return {
+    year: parseInt(timeObj.year),
+    month: parseInt(timeObj.month),
+    day: parseInt(timeObj.day),
+    hour: parseInt(timeObj.hour),
+    minute: parseInt(timeObj.minute),
+    second: parseInt(timeObj.second),
+    weekday: usDate.getDay(),
+    timestamp: Math.floor(now.getTime() / 1000)
+  };
+}
+
+function initApp() {
+  const qrImg = document.getElementById('qrcode');
+  const clockEl = document.getElementById('clock');
+  const dateEl = document.getElementById('date');
+  const weekEl = document.getElementById('weekday');
+  const unixEl = document.getElementById('unix-ts');
+  const counterEl = document.getElementById('counter');
+  const countdownEl = document.getElementById('countdown');
+
+  let updateCount = 0;
+  let countdownSeconds = 60;
+
+  function updateTimeDisplay() {
+    const us = getUSTime();
+    clockEl.textContent = `${pad(us.hour)}:${pad(us.minute)}:${pad(us.second)}`;
+    dateEl.textContent = `${us.year}/${pad(us.month)}/${pad(us.day)}`;
+    weekEl.textContent = WEEKS_CN[us.weekday];
+    unixEl.textContent = `${us.timestamp} (${pad(us.month)}/${pad(us.day)} ${pad(us.hour)}:${pad(us.minute)})`;
+    return us;
+  }
+
+  function updateQRCode() {
+    const us = getUSTime();
+    const timeStr = `${us.year}/${pad(us.month)}/${pad(us.day)} ${pad(us.hour)}:${pad(us.minute)}`;
+    
+    // 简洁的二维码内容
+    const qrContent = `US ET: ${timeStr}\nUnix: ${us.timestamp}\n${WEEKS_EN[us.weekday]}`;
+    
+    qrImg.src = generateQRCode(qrContent);
+
+    updateCount++;
+    counterEl.textContent = `每分钟更新 · 已更新 ${updateCount} 次`;
+    countdownSeconds = 60;
+  }
+
+  // 初始化
+  updateTimeDisplay();
+  updateQRCode();
+
+  // 每秒更新时间显示
+  setInterval(function() {
+    updateTimeDisplay();
+    countdownSeconds--;
+    if (countdownSeconds <= 0) countdownSeconds = 60;
+    countdownEl.textContent = countdownSeconds;
+  }, 1000);
+
+  // 每分钟更新二维码
+  setInterval(updateQRCode, 60000);
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+
+</body>
+</html>
